@@ -1,0 +1,97 @@
+<section class="page active">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Tableau de bord</div>
+      <div class="page-sub">Suivi des campagnes</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-row">
+    <div class="stat">
+      <div class="stat-val">{{ stats.total }}</div>
+      <div class="stat-lbl">Campagne{{ stats.total > 1 ? 's' : '' }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">{{ stats.enCours }}</div>
+      <div class="stat-lbl">En passation</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val">{{ stats.termines }}</div>
+      <div class="stat-lbl">Terminée{{ stats.termines > 1 ? 's' : '' }}</div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem;">
+    <div class="filter-bar" style="margin-bottom:0;">
+      <button class="filter-btn" [class.active]="svc.dashFilter()==='Tous'"
+              (click)="setDashFilter('Tous')">Tous</button>
+      <button *ngFor="let r of dashRefs" class="filter-btn"
+              [class.active]="svc.dashFilter()===r"
+              (click)="setDashFilter(r)">{{ r }}</button>
+    </div>
+    <div class="filter-bar" style="margin-bottom:0;">
+      <button class="filter-btn" [class.active]="dashRespFilter==='Tous'"
+              (click)="setDashResp('Tous')">Tous les responsables</button>
+      <button *ngFor="let u of dashResps" class="filter-btn"
+              [class.active]="dashRespFilter===u.id"
+              (click)="setDashResp(u.id)">{{ u.prenom }} {{ u.nom }}</button>
+    </div>
+  </div>
+
+  <!-- Pas de campagne -->
+  <div *ngIf="!filteredCampagnes.length"
+       style="font-size:13px;color:var(--muted);">Aucune campagne publiée.</div>
+
+  <!-- Liste des campagnes -->
+  <div *ngFor="let c of filteredCampagnes" class="camp-card">
+
+    <div class="camp-hd" (click)="toggle(c)">
+      <div style="flex:1;">
+        <div class="camp-title">{{ c.nom }}</div>
+        <div class="card-meta">
+          <span *ngIf="c.ref" class="badge badge-navy">{{ c.ref }}</span>
+          <span style="color:var(--muted);">{{ getUserName(c.responsableId) }}</span>
+          <span style="color:var(--hint);">{{ c.thematiques.length }} thématique(s)</span>
+        </div>
+        <div class="progress-bar" style="margin-top:6px;">
+          <div class="progress-fill" [style.width.%]="progressPct(c)"></div>
+        </div>
+      </div>
+      <span class="badge" [class.badge-green]="c.statut==='termine'" [class.badge-blue]="c.statut!=='termine'">
+        {{ c.statut === 'termine' ? 'Terminé' : 'En passation' }}
+      </span>
+      <button *ngIf="svc.isManager()" class="btn-icon"
+              (click)="$event.stopPropagation(); askDelete(c)">✕</button>
+    </div>
+
+    <!-- Détail collaborateurs -->
+    <div *ngIf="c._open" class="camp-body">
+      <ng-container *ngFor="let uid of c.collaborateurs">
+        <div class="collab-row">
+          <div style="flex:1;">
+            {{ getUserName(uid) }}
+            <span style="color:var(--hint);font-size:12px;">{{ getUserEmail(uid) }}</span>
+          </div>
+          <span class="badge" [class]="statusClass((c.progres[uid]?.statut) || 'passation')">
+            {{ (c.progres[uid]?.statut) === 'termine' ? 'Terminé' : 'En cours' }}
+          </span>
+          <button *ngIf="c.statut==='passation'" class="btn-relance"
+                  (click)="relancer(uid)">Relancer</button>
+        </div>
+      </ng-container>
+      <div *ngIf="!c.collaborateurs.length"
+           style="font-size:13px;color:var(--hint);">Aucun collaborateur.</div>
+    </div>
+
+    <!-- Confirmation suppression -->
+    <div *ngIf="c._delConfirm" class="confirm-zone">
+      <div class="confirm-text">Supprimer « {{ c.nom }} » ?</div>
+      <div class="confirm-actions">
+        <button class="btn btn-sm"                         (click)="cancelDelete(c)">Annuler</button>
+        <button class="btn" style="background:#a32d2d;color:#fff;" (click)="confirmDelete(c)">Supprimer</button>
+      </div>
+    </div>
+  </div>
+</section>

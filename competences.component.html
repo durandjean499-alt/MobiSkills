@@ -1,0 +1,179 @@
+<section class="page active">
+  <!-- En-tête -->
+  <div class="topbar">
+    <div>
+      <div class="page-title">Compétences & référentiels</div>
+      <div class="page-sub">Grilles d'évaluation par thématique</div>
+    </div>
+    <button *ngIf="svc.isAdmin()" class="btn btn-primary" (click)="toggleForm()">
+      + Nouvelle thématique
+    </button>
+  </div>
+
+  <!-- Notice rôle collaborateur -->
+  <div *ngIf="svc.isCollab()" class="notice">
+    Consultation uniquement — modification réservée aux administrateurs.
+  </div>
+
+  <!-- Barre d'import Excel (admin uniquement) -->
+  <div *ngIf="svc.isAdmin()" class="import-bar" style="display:flex;">
+    <div style="flex:1;">
+      <strong style="font-size:13px;">Import en masse</strong>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">Modèle Excel à télécharger, remplir, puis importer</div>
+    </div>
+    <button class="btn-excel-dl" (click)="downloadTemplate()">Modèle Excel</button>
+    <label class="btn-excel-up" style="cursor:pointer;">
+      Importer Excel
+      <input type="file" accept=".xlsx" style="display:none;" (change)="onFileChange($event)">
+    </label>
+    <span style="font-size:12px;color:var(--muted);">{{ importStatus }}</span>
+  </div>
+
+  <!-- Résultat d'import -->
+  <div *ngIf="importResult">
+    <div *ngIf="importResult.errors.length" class="import-result err"
+         [innerHTML]="importResult.errors.join('<br>')"></div>
+    <div *ngIf="importResult.ok.length" class="import-result ok">
+      ✓ {{ importResult.ok.length }} thématique(s) importée(s) :<br>
+      <span *ngFor="let n of importResult.ok">• {{ n }}<br></span>
+    </div>
+  </div>
+
+  <!-- Filtres référentiels -->
+  <div class="filter-bar">
+    <button class="filter-btn" [class.active]="isFilterActive('Tous')"
+            (click)="setFilter('Tous')">Tous</button>
+    <button *ngFor="let ref of refs" class="filter-btn"
+            [class.active]="isFilterActive(ref)"
+            (click)="setFilter(ref)">{{ ref }}</button>
+  </div>
+
+  <!-- Formulaire nouvelle thématique -->
+  <div class="form-overlay" [class.show]="showForm">
+    <div class="form-card">
+      <div class="form-title">Nouvelle thématique</div>
+
+      <div class="form-field">
+        <label class="form-label">Référentiel <span class="req">*</span></label>
+        <select [(ngModel)]="form.ref">
+          <option value="">-- Sélectionner --</option>
+          <option *ngFor="let r of REFERENTIELS" [value]="r">{{ r }}</option>
+        </select>
+        <div *ngIf="errors.ref" class="err-msg" style="display:block;">Sélectionnez un référentiel.</div>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label">Sous-domaine</label>
+        <input type="text" [(ngModel)]="form.sd" maxlength="150" placeholder="ex. Électronique embarquée">
+      </div>
+
+      <div class="form-field">
+        <label class="form-label">Nom <span class="req">*</span></label>
+        <input type="text" [(ngModel)]="form.name" placeholder="ex. Les capteurs et les actionneurs">
+        <div *ngIf="errors.name" class="err-msg" style="display:block;">Le nom est obligatoire.</div>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label">Définition</label>
+        <textarea [(ngModel)]="form.def" placeholder="Description…" style="min-height:80px;"></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-cancel" (click)="toggleForm()">Annuler</button>
+        <button class="btn-save"   (click)="submitTheme()">Créer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des thématiques -->
+  <div *ngIf="!themes.length" style="font-size:13px;color:var(--muted);padding:.5rem 0;">
+    Aucune thématique. Créez-en une ou importez un fichier Excel.
+  </div>
+
+  <div *ngFor="let t of themes" class="card">
+
+    <!-- En-tête de la carte -->
+    <div class="card-hd" (click)="toggle(t)">
+      <div style="flex:1;">
+        <div class="card-title">{{ t.name }}</div>
+        <div class="card-meta">
+          <span class="badge badge-navy">{{ t.ref }}</span>
+          <span *ngIf="t.sd" class="badge badge-gray">{{ t.sd }}</span>
+          <span style="color:var(--hint);">
+            {{ t.crit | critCount }} critère{{ (t.crit | critCount) > 1 ? 's' : '' }}
+          </span>
+        </div>
+      </div>
+      <span class="chevron" [class.open]="t.open"></span>
+    </div>
+
+    <!-- Corps (visible si ouvert) -->
+    <div *ngIf="t.open" class="card-body">
+
+      <!-- Onglets niveau -->
+      <div class="level-tabs">
+        <button [class]="defTabClass(t)" (click)="setLevel(t, -1)">Définition</button>
+        <button *ngFor="let lv of LEVELS; let li = index"
+                [class]="levelTabClass(t, li)"
+                (click)="setLevel(t, li)">{{ lv }}</button>
+      </div>
+
+      <!-- Panneau Définition -->
+      <ng-container *ngIf="t.activeLevel === -1">
+        <ng-container *ngIf="svc.isAdmin() && t.editing; else viewDef">
+          <textarea class="def-editor" [value]="t.def" #defEdit></textarea>
+          <div class="def-actions">
+            <button class="btn btn-danger"     (click)="askDelete(t)">Supprimer</button>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm"       (click)="cancelDef(t)">Annuler</button>
+              <button class="btn btn-sm"
+                      style="background:var(--navy);color:#fff;"
+                      (click)="saveDef(t, defEdit.value)">Enregistrer</button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #viewDef>
+          <div class="def-text" [innerHTML]="t.def || '<em style=\'color:var(--hint);\'>Aucune définition.</em>'"></div>
+          <div *ngIf="svc.isAdmin()" class="def-actions">
+            <button class="btn btn-danger" (click)="askDelete(t)">Supprimer</button>
+            <button class="btn btn-sm"     (click)="editDef(t)">Modifier</button>
+          </div>
+        </ng-template>
+
+        <!-- Zone de confirmation de suppression -->
+        <div *ngIf="t.delConfirm" class="confirm-zone">
+          <div class="confirm-text">Supprimer « {{ t.name }} » ?</div>
+          <div class="confirm-actions">
+            <button class="btn btn-sm"
+                    (click)="cancelDelete(t)">Annuler</button>
+            <button class="btn" style="background:#a32d2d;color:#fff;"
+                    (click)="confirmDelete(t)">Supprimer</button>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- Panneau Critères -->
+      <ng-container *ngIf="t.activeLevel !== undefined && t.activeLevel >= 0">
+        <div *ngFor="let c of t.crit[t.activeLevel!]; let ci = index" class="crit-item">
+          <span class="crit-num">{{ ci + 1 }}.</span>
+          <span style="flex:1;">{{ c }}</span>
+          <button *ngIf="svc.isAdmin()" class="btn-icon"
+                  (click)="removeCrit(t, ci)">✕</button>
+        </div>
+
+        <div *ngIf="!t.crit[t.activeLevel!].length" class="empty-hint">
+          Aucun critère pour ce niveau.
+        </div>
+
+        <div *ngIf="svc.isAdmin()" class="input-row">
+          <input type="text" [(ngModel)]="newCrit[t.id]"
+                 placeholder="Ajouter un critère…"
+                 (keyup.enter)="addCrit(t)">
+          <button class="btn btn-sm" (click)="addCrit(t)">Ajouter</button>
+        </div>
+      </ng-container>
+
+    </div>
+  </div>
+</section>

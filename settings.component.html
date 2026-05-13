@@ -1,0 +1,35 @@
+<section class="page active">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Paramètres</div>
+      <div class="page-sub">Sauvegarde et gestion des données</div>
+    </div>
+  </div>
+
+  <!-- Sauvegarde SharePoint -->
+  <div class="card" style="padding:1.25rem;margin-bottom:1rem;">
+    <div class="section-title">Sauvegarde SharePoint</div>
+    <p style="font-size:13px;color:var(--muted);margin:.5rem 0 1rem;line-height:1.7;">
+      Sauvegarde toutes les données dans le fichier sur SharePoint.
+      Fonctionne uniquement depuis SharePoint.
+    </p>
+    <button class="btn btn-primary" (click)="saveToSharePoint()">
+      Sauvegarder les modifications
+    </button>
+  </div>
+
+  <!-- Zone de danger -->
+  <div class="card" style="padding:1.25rem;border-color:var(--red-bd);">
+    <div class="section-title" style="color:var(--red-t);">Zone de danger</div>
+    <p style="font-size:13px;color:var(--muted);margin:.5rem 0 1rem;line-height:1.7;">
+      Remet l'application à son état initial (données de démonstration).
+      Action irréversible.
+    </p>
+    <button class="btn btn-danger" (click)="purgeData()">Purger l'application</button>
+  </div>
+
+  <!-- Statut -->
+  <div *ngIf="statusMsg" style="margin-top:1rem;">
+    <div [class]="'import-result ' + statusType">{{ statusMsg }}</div>
+  </div>
+</section>

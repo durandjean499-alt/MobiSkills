@@ -1,0 +1,97 @@
+<section class="page active">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Utilisateurs</div>
+      <div class="page-sub">Gestion des profils et des rôles</div>
+    </div>
+    <button *ngIf="svc.isManager()" class="btn btn-primary" (click)="toggleForm()">
+      + Nouveau profil
+    </button>
+  </div>
+
+  <!-- Notice collaborateur -->
+  <div *ngIf="svc.isCollab()" class="notice">Accès réservé aux managers et administrateurs.</div>
+
+  <!-- Import Excel -->
+  <div *ngIf="svc.isManager()" class="import-bar" style="display:flex;">
+    <div style="flex:1;">
+      <strong style="font-size:13px;">Import en masse</strong>
+      <div style="font-size:12px;color:var(--muted);margin-top:2px;">Nom, Prénom, Email, Statut</div>
+    </div>
+    <button class="btn-excel-dl" (click)="downloadTemplate()">Modèle Excel</button>
+    <label class="btn-excel-up" style="cursor:pointer;">
+      Importer Excel
+      <input type="file" accept=".xlsx" style="display:none;" (change)="onFileChange($event)">
+    </label>
+    <span style="font-size:12px;color:var(--muted);">{{ importStatus }}</span>
+  </div>
+
+  <div *ngIf="importResult">
+    <div *ngIf="importResult.errors.length" class="import-result err"
+         [innerHTML]="importResult.errors.join('<br>')"></div>
+    <div *ngIf="importResult.ok.length" class="import-result ok">
+      ✓ {{ importResult.ok.length }} utilisateur(s) importé(s) :<br>
+      <span *ngFor="let n of importResult.ok">• {{ n }}<br></span>
+    </div>
+  </div>
+
+  <!-- Formulaire nouveau profil -->
+  <div class="form-overlay" [class.show]="showForm">
+    <div class="form-card">
+      <div class="form-title">Nouveau profil</div>
+
+      <div class="form-field">
+        <label class="form-label">Prénom <span class="req">*</span></label>
+        <input type="text" [(ngModel)]="form.prenom" placeholder="Jean">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Nom <span class="req">*</span></label>
+        <input type="text" [(ngModel)]="form.nom" placeholder="Durand">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Adresse e-mail <span class="req">*</span></label>
+        <input type="email" [(ngModel)]="form.email" placeholder="durand.j@mobipolis.fr">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Statut</label>
+        <select [(ngModel)]="form.role">
+          <option value="collab">Collaborateur</option>
+          <option value="manager">Manager</option>
+          <option *ngIf="svc.isAdmin()" value="admin">Administrateur</option>
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn-cancel" (click)="toggleForm()">Annuler</button>
+        <button class="btn-save"   (click)="submitUser()">Créer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des utilisateurs -->
+  <div class="card">
+    <div *ngFor="let u of users; let ui = index" class="user-row">
+
+      <div [class]="avatarClass(u.role)">{{ initials(u) }}</div>
+
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:500;color:var(--txt);">{{ u.prenom }} {{ u.nom }}</div>
+        <div style="font-size:12px;color:var(--muted);">{{ u.email }}</div>
+      </div>
+
+      <!-- Sélecteur de rôle (admin) ou badge (autres) -->
+      <ng-container *ngIf="svc.isAdmin(); else roleBadge">
+        <select class="role-select" [value]="u.role" (change)="changeRole(u.id, $event)">
+          <option value="admin">Administrateur</option>
+          <option value="manager">Manager</option>
+          <option value="collab">Collaborateur</option>
+        </select>
+      </ng-container>
+      <ng-template #roleBadge>
+        <span [class]="badgeClass(u.role)">{{ ROLE_LABELS[u.role] }}</span>
+      </ng-template>
+
+      <button *ngIf="svc.isManager()" class="btn-icon" (click)="removeUser(u.id)">✕</button>
+    </div>
+  </div>
+</section>

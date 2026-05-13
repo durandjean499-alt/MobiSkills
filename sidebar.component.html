@@ -1,0 +1,38 @@
+<nav class="sidebar">
+  <!-- Logo -->
+  <div class="sb-logo">
+    <div class="sb-mark">M</div>
+    <div>
+      <div class="sb-name">Mobipolis</div>
+      <div class="sb-sub">SkillCheck</div>
+    </div>
+  </div>
+
+  <!-- Switcher de rôle (clic pour cycler) -->
+  <div [class]="roleClass" (click)="svc.cycleRole()" style="cursor:pointer;">
+    <div class="role-dot"></div>
+    <div>
+      <div class="role-lbl">Connecté en tant que</div>
+      <div class="role-val">{{ ROLE_LABELS[svc.currentRole()] }}</div>
+    </div>
+  </div>
+
+  <!-- Liens de navigation -->
+  <ng-container *ngFor="let item of navItems">
+    <!-- Séparateur de section -->
+    <div *ngIf="item.section" class="sb-sec">{{ item.section }}</div>
+
+    <!-- Lien désactivé si rôle insuffisant -->
+    <div
+      class="nav-item"
+      [class.active]="isActive(item.route)"
+      [style.opacity]="canAccess(item.minRole) ? '1' : '0.35'"
+      [style.pointer-events]="canAccess(item.minRole) ? 'auto' : 'none'"
+      (click)="navigate(item.route, item.minRole)"
+      [attr.aria-disabled]="!canAccess(item.minRole)"
+    >
+      <div class="nav-dot"></div>
+      {{ item.label }}
+    </div>
+  </ng-container>
+</nav>
